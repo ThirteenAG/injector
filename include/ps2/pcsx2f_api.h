@@ -62,6 +62,7 @@ enum AspectRatioType
     RAuto4_3_3_2,
     R4_3,
     R16_9,
+    R10_7,
     MaxCount
 };
 
