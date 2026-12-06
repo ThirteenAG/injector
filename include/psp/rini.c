@@ -388,35 +388,37 @@ int rini_get_key(const char* parent, const char* key, const char* config,
     for (unsigned total_read = 0; total_read < config_size; config_buf++, total_read++)
     {
         line_size = 0;
+        // Comments and lines too long for the buffer are passed over; the keys after them still count
+        bool skip_line = false;
         for ( ; PTR_NOT_END(config_buf) && total_read < config_size; config_buf++, line_size++, total_read++)
         {
-            if ((line_size + 1) >= MAX_LINE_SIZE(out_size))
-            {
-                return false;
-            }
-
             if (line_size == 0)
             {
-                if (*config_buf == '#' || *config_buf == ';')
-                {
-                    continue;
-                }
-
                 if (*config_buf == '[')
                 {
                     break;
                 }
+
+                skip_line = *config_buf == '#' || *config_buf == ';';
             }
 
-            *line_buf++ = *config_buf;
+            if ((line_size + 1) >= MAX_LINE_SIZE(out_size))
+            {
+                skip_line = true;
+            }
+
+            if (!skip_line)
+            {
+                *line_buf++ = *config_buf;
+            }
         }
 
-        if (rini_get_node(line, key, out, out_size, type, line_size) == 1)
+        if (!skip_line && rini_get_node(line, key, out, out_size, type, line_size) == 1)
         {
             return true;
         }
 
-        CLEAN_PTR(line, MAX_NAME, line_buf);
+        CLEAN_PTR(line, sizeof(line), line_buf);
     }
 
     return false;
